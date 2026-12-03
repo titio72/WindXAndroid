@@ -54,6 +54,12 @@ fun steppedRange(d: Data, bound: RangeBound, step: Int): CalibrationRange {
 
 enum class RangeBound { SinLow, SinHigh, CosLow, CosHigh }
 
+/** A low/high pair of ADC readings; null when a bound is unknown or low > high (the sensor has recorded nothing yet). */
+fun adcRange(low: IntValue, high: IntValue): IntRange? =
+    if (low.valid && high.valid && low.value <= high.value) low.value.toInt()..high.value.toInt() else null
+
+fun rangeText(r: IntRange?): String = r?.let { "${it.first} – ${it.last}" } ?: NO_VALUE
+
 /** Commit only makes sense for a valid manual calibration; auto-calibration commits on its own. */
 fun canCommitCalibration(d: Data?): Boolean =
     d != null && d.autoCalibration.valid && d.autoCalibration.value == 0L && d.calibValid.asBoolean() == true

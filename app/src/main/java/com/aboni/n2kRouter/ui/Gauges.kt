@@ -169,17 +169,27 @@ private fun DrawScope.inPill(frame: Color, content: DrawScope.() -> Unit) {
     )
 }
 
-/** An ADC reading on 0..[max] with its calibrated [low]..[high] range shaded. */
+/**
+ * An ADC reading on 0..[max] with its calibrated [low]..[high] range shaded, and a line at each end of the [candidate]
+ * range being recorded.
+ */
 @Composable
-fun RangeBar(value: Int?, low: Int?, high: Int?, max: Int, modifier: Modifier = Modifier) {
+fun RangeBar(value: Int?, low: Int?, high: Int?, max: Int, modifier: Modifier = Modifier, candidate: IntRange? = null) {
     val frame = Marine.colors.divider
     val range = Marine.colors.primary.copy(alpha = 0.45f)
     val marker = WindColors.needle.current()
+    val candidateColor = WindColors.calibrating.current()
     Canvas(modifier) {
         val w = size.width
         inPill(frame) {
             if (low != null && high != null) {
                 drawRect(range, Offset(w * low / max, 0f), Size(w * (high - low).coerceAtLeast(0) / max, size.height))
+            }
+            candidate?.let {
+                for (bound in listOf(it.first, it.last)) {
+                    val x = w * bound / max
+                    drawLine(candidateColor, Offset(x, 0f), Offset(x, size.height), 3.dp.toPx())
+                }
             }
             value?.let {
                 val x = w * it / max

@@ -44,6 +44,12 @@ class Data {
     val correctedAwa = IntValue(2, false)
     val correctedAws = IntValue(2, false)
 
+    // The candidate calibration recorded so far, after the correction status: low > high until something is recorded.
+    val iSinNewLow = IntValue(2, false)
+    val iSinNewHigh = IntValue(2, false)
+    val iCosNewLow = IntValue(2, false)
+    val iCosNewHigh = IntValue(2, false)
+
     /** The sensor's correction table, read from its own characteristic; null until read. */
     var table: CorrectionTable? = null
 
@@ -55,7 +61,8 @@ class Data {
         n2kSource, angleSmoothing, speedSmoothing,
         calibrationThreshold, autoCalibration,
         n2kBusError, vaneType, calibValid, calibInScore, debug, calibrationProgress,
-        tableId, correctionEnabled, corrected, correctedAwa, correctedAws)
+        tableId, correctionEnabled, corrected, correctedAwa, correctedAws,
+        iSinNewLow, iSinNewHigh, iCosNewLow, iCosNewHigh)
 
 
     fun dump(data: ByteArray) {

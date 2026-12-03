@@ -57,6 +57,19 @@ class WindFormatTest {
         assertEquals(listOf(1, ADC_MAX, 0, ADC_MAX), listOf(r.sinLow, r.sinHigh, r.cosLow, r.cosHigh))
     }
 
+    @Test fun adcRangeNeedsBothBoundsInOrder() {
+        assertEquals(600..3400, adcRange(int(600), int(3400)))
+        assertEquals(700..700, adcRange(int(700), int(700)))
+        assertNull("nothing recorded yet", adcRange(int(4095), int(0)))
+        assertNull(adcRange(int(600, valid = false), int(3400)))
+        assertNull(adcRange(int(600), int(3400, valid = false)))
+    }
+
+    @Test fun rangesInWords() {
+        assertEquals("600 – 3400", rangeText(600..3400))
+        assertEquals(NO_VALUE, rangeText(null))
+    }
+
     @Test fun commitNeedsAValidManualCalibration() {
         val d = Data()
         assertFalse(canCommitCalibration(null))

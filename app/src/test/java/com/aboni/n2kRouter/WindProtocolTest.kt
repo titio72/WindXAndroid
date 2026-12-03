@@ -106,6 +106,29 @@ class WindProtocolTest {
         assertFalse(d.corrected.valid)
     }
 
+    /** The candidate calibration (sin then cos, low then high) the sensor appends after the correction status. */
+    private fun candidate(vararg v: Int): ByteArray =
+        ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).apply { v.forEach { putShort(it.toShort()) } }.array()
+
+    @Test fun decodesTheCandidateCalibration() {
+        val d = decodeData(Packet(CHANNEL_DATA, packet(tail = tail(table.id, 1, 1, 382, 152) + candidate(700, 3350, 650, 3300))))
+        assertEquals(700..3350, adcRange(d.iSinNewLow, d.iSinNewHigh))
+        assertEquals(650..3300, adcRange(d.iCosNewLow, d.iCosNewHigh))
+        assertEquals(152L, d.correctedAws.value)
+    }
+
+    @Test fun olderFirmwareHasNoCandidateCalibration() {
+        val d = decodeData(Packet(CHANNEL_DATA, packet(tail = tail(table.id, 1, 1, 382, 152))))
+        assertNull(adcRange(d.iSinNewLow, d.iSinNewHigh))
+        assertNull(adcRange(d.iCosNewLow, d.iCosNewHigh))
+    }
+
+    @Test fun theCandidateCalibrationSurvivesATableRead() {
+        val current = decodeData(Packet(CHANNEL_DATA, packet(tail = tail(table.id, 1, 1, 382, 152) + candidate(700, 3350, 650, 3300))))
+        val merged = decodeData(Packet(CHANNEL_TABLE, table.encode()), current)
+        assertEquals(700..3350, adcRange(merged.iSinNewLow, merged.iSinNewHigh))
+    }
+
     @Test fun aTablePacketIsMergedIntoTheCurrentData() {
         val current = decodeData(Packet(CHANNEL_DATA, packet(tail = tail(table.id, 1, 1, 382, 152))))
         val merged = decodeData(Packet(CHANNEL_TABLE, table.encode()), current)

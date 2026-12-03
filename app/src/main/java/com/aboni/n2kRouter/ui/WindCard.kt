@@ -17,11 +17,14 @@ import com.aboni.marine.ui.theme.Marine
 import com.aboni.marine.ui.theme.StatusTone
 import com.aboni.n2kRouter.ADC_MAX
 import com.aboni.n2kRouter.Data
+import com.aboni.n2kRouter.IntValue
 import com.aboni.n2kRouter.NO_VALUE
 import com.aboni.n2kRouter.SMOOTHING_STEP
 import com.aboni.n2kRouter.WindCommand
+import com.aboni.n2kRouter.adcRange
 import com.aboni.n2kRouter.alerts
 import com.aboni.n2kRouter.percentAsFactor
+import com.aboni.n2kRouter.rangeText
 import com.aboni.n2kRouter.sideAngle
 import com.aboni.n2kRouter.stepped
 import com.aboni.n2kRouter.text
@@ -65,26 +68,41 @@ fun ColumnScope.WindCard(d: Data?, send: (WindCommand) -> Unit) {
     )
 }
 
-/** Sin and cos readings against their calibrated ranges. */
 @Composable
-fun SensorBars(d: Data?) {
-    SinBar(d)
-    CosBar(d)
+fun SinBar(d: Data?) = SensorBar("Sin", d?.iSin, d?.iSinLow, d?.iSinHigh)
+
+@Composable
+fun CosBar(d: Data?) = SensorBar("Cos", d?.iCos, d?.iCosLow, d?.iCosHigh)
+
+/**
+ * Sin and cos readings against their calibrated ranges and the candidate ranges that Commit would save, with the
+ * numbers above each bar.
+ */
+@Composable
+fun CalibrationBars(d: Data?) {
+    CalibrationBar("Sin", d?.iSin, d?.iSinLow, d?.iSinHigh, d?.let { adcRange(it.iSinNewLow, it.iSinNewHigh) })
+    CalibrationBar("Cos", d?.iCos, d?.iCosLow, d?.iCosHigh, d?.let { adcRange(it.iCosNewLow, it.iCosNewHigh) })
 }
 
 @Composable
-fun SinBar(d: Data?) =
-    BarRow("Sin", d?.iSin?.takeIf { it.valid }?.value?.toInt(), d?.iSinLow?.takeIf { it.valid }?.value?.toInt(),
-        d?.iSinHigh?.takeIf { it.valid }?.value?.toInt())
+private fun CalibrationBar(label: String, value: IntValue?, low: IntValue?, high: IntValue?, candidate: IntRange?) {
+    val current = if (low != null && high != null) adcRange(low, high) else null
+    Row(Modifier.fillMaxWidth()) {
+        LabeledValue("$label current", rangeText(current), Modifier.weight(1f), style = Marine.type.body)
+        LabeledValue("$label proposed", rangeText(candidate), Modifier.weight(1f), style = Marine.type.body, alignEnd = true)
+    }
+    Bar(value, low, high, candidate)
+}
 
 @Composable
-fun CosBar(d: Data?) =
-    BarRow("Cos", d?.iCos?.takeIf { it.valid }?.value?.toInt(), d?.iCosLow?.takeIf { it.valid }?.value?.toInt(),
-        d?.iCosHigh?.takeIf { it.valid }?.value?.toInt())
-
-@Composable
-private fun BarRow(label: String, value: Int?, low: Int?, high: Int?) {
+private fun SensorBar(label: String, value: IntValue?, low: IntValue?, high: IntValue?) {
     Text(label, style = Marine.type.label, color = Marine.colors.label)
-    RangeBar(value, low, high, ADC_MAX, Modifier.fillMaxWidth().height(28.dp))
+    Bar(value, low, high)
+}
+
+@Composable
+private fun Bar(value: IntValue?, low: IntValue?, high: IntValue?, candidate: IntRange? = null) {
+    fun IntValue?.known() = this?.takeIf { it.valid }?.value?.toInt()
+    RangeBar(value.known(), low.known(), high.known(), ADC_MAX, Modifier.fillMaxWidth().height(28.dp), candidate)
     Spacer(Modifier.height(4.dp))
 }
